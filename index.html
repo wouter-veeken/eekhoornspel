@@ -37,6 +37,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px;box-shadow:0 0 0 
 .let.good,.let.hint{background:#b7f0a0}
 .let.hint{animation:hup .5s 3 steps(4)}
 .let.bad{background:#d9cdbd;opacity:.55}
+.let:disabled{cursor:default}.raak .let:not(.good):not(.hint){opacity:.35}
 @keyframes hup{50%{transform:translateY(calc(var(--s)*-4))}}
 @container (max-aspect-ratio:1/1){
  #picb{height:min(52cqh,70cqw)} #opts{gap:3cqw}
@@ -550,6 +551,7 @@ function letterHTML(L){return `<span class="big">${L}</span><span class="small">
 function ask(old){
   const w=old?old.w:nextWord(speler(),WORLD()); G.q=old?{w,L:old.L,opts:old.opts}:l2()?{w,L:w,opts:wordOptions(WORLD(),w)}:{w,L:w[0].toUpperCase(),opts:makeOptions(WORLD(),w)}; G.tries=old?old.bad.length:0; G.busy=false; G.pose='think'; G.dir=1;
   $('pic').src=(img['w_'+w]||{}).src||''; $('pic').alt=w;
+  $('opts').classList.remove('raak');
   $('opts').innerHTML=G.q.opts.map(l=>`<button class="let" data-l="${l}" aria-label="${l2()?'woord':'letter'} ${l}">${optHTML(l)}</button>`).join('');
   if(old) for(const b of $('opts').children) if(old.bad.includes(b.dataset.l)){b.classList.add('bad');b.disabled=true;}
   $('panel').classList.toggle('woord',l2()); $('panel').style.setProperty('--n',Math.max(...G.q.opts.map(o=>o.length))); show('panel',true); G.intro=true; const me=G.q;
@@ -557,10 +559,12 @@ function ask(old){
   say(...(G.duo&&VOICE.clips['d_'+G.b]?['d_'+G.b]:[]),(l2()?'p_':'q_')+w).then(()=>{if(G.q===me)G.intro=false;}); setTimeout(()=>{if(G.q===me)G.intro=false;},1500);
 }
 const wrong = l => l2() ? ['oeps','s_'+l] : ['m_'+l];
+// na een keuze gaan de knoppen op slot; alleen na de eerste fout gaan de overgebleven keuzes weer open
+function slot(dicht){ for(const b of $('opts').children) b.disabled=dicht||b.classList.contains('bad'); }
 async function choose(b){
   if(G.busy||!G.q||b.disabled) return; const me=run, l=b.dataset.l, q=G.q; G.busy=true; clearTimeout(dwell);
   if(l===q.L){
-    b.classList.add('good'); G.pose='cheer'; sfx('good'); confetti(G.x,GY-50,18);
+    b.classList.add('good'); slot(true); $('opts').classList.add('raak'); G.pose='cheer'; sfx('good'); confetti(G.x,GY-50,18);
     await wait(350); await say((l2()?'h_':'g_')+q.w); if(me!==run) return;
     if(G.tuin) return G.tuin.goed(me);
     show('panel',false); G.q=null;
@@ -568,11 +572,11 @@ async function choose(b){
     if(G.p>=WORLD().n) return finish(me);
     await runTo(standX(G.p)); if(me===run) ask();
   } else {
-    G.tries++; b.classList.add('bad'); b.disabled=true; G.pose='sad'; sfx('bad'); await wait(300);
+    G.tries++; b.classList.add('bad'); slot(true); G.pose='sad'; sfx('bad'); await wait(300);
     if(G.tries<2){ // eerste fout: blijven staan en nog een keer proberen
-      await say(...wrong(l),'nog'); if(me!==run) return; G.pose='think'; G.busy=false; return;
+      await say(...wrong(l),'nog'); if(me!==run) return; G.pose='think'; G.busy=false; slot(false); return;
     }
-    $('opts').querySelector(`[data-l="${q.L}"]`).classList.add('hint');
+    $('opts').querySelector(`[data-l="${q.L}"]`).classList.add('hint'); $('opts').classList.add('raak');
     await say(...wrong(l),(l2()?'s_':'f_')+q.w,...(G.p>0&&!G.tuin?['terug']:[])); if(me!==run) return;
     const dk=speler().deck; dk.splice(Math.min(1,dk.length),0,q.w);
     show('panel',false); G.q=null;

@@ -562,7 +562,7 @@ const wrong = l => l2() ? ['oeps','s_'+l] : ['m_'+l];
 // na een keuze gaan de knoppen op slot; alleen na de eerste fout gaan de overgebleven keuzes weer open
 function slot(dicht){ for(const b of $('opts').children) b.disabled=dicht||b.classList.contains('bad'); }
 async function choose(b){
-  if(G.busy||!G.q||b.disabled) return; const me=run, l=b.dataset.l, q=G.q; G.busy=true; clearTimeout(dwell);
+  if(G.busy||!G.q||b.disabled) return; const me=run, l=b.dataset.l, q=G.q; G.busy=true; clearTimeout(dwell); hush(); G.intro=false; // kiezen mag altijd meteen, ook als de stem nog praat
   if(l===q.L){
     b.classList.add('good'); slot(true); $('opts').classList.add('raak'); G.pose='cheer'; sfx('good'); confetti(G.x,GY-50,18);
     await wait(350); await say((l2()?'h_':'g_')+q.w); if(me!==run) return;
@@ -572,10 +572,13 @@ async function choose(b){
     if(G.p>=WORLD().n) return finish(me);
     await runTo(standX(G.p)); if(me===run) ask();
   } else {
-    G.tries++; b.classList.add('bad'); slot(true); G.pose='sad'; sfx('bad'); await wait(300);
-    if(G.tries<2){ // eerste fout: blijven staan en nog een keer proberen
-      await say(...wrong(l),'nog'); if(me!==run) return; G.pose='think'; G.busy=false; slot(false); return;
+    G.tries++; b.classList.add('bad'); slot(true); G.pose='sad'; sfx('bad');
+    if(G.tries<2){ // eerste fout: blijven staan, en de andere keuzes werken meteen weer
+      G.busy=false; slot(false); const nog=()=>me===run&&G.q===q&&!G.busy; await wait(300);
+      if(nog()&&await say(...wrong(l),'nog')&&nog()) G.pose='think';
+      return;
     }
+    await wait(300); if(me!==run) return;
     $('opts').querySelector(`[data-l="${q.L}"]`).classList.add('hint'); $('opts').classList.add('raak');
     await say(...wrong(l),(l2()?'s_':'f_')+q.w,...(G.p>0&&!G.tuin?['terug']:[])); if(me!==run) return;
     const dk=speler().deck; dk.splice(Math.min(1,dk.length),0,q.w);

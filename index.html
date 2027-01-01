@@ -70,7 +70,8 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px;box-shadow:0 0 0 
 #end .box{padding:22px 30px;text-align:center}
 h1{font-size:clamp(28px,6vw,48px);line-height:1.05;margin:0 0 18px}
 h2{font-size:28px;line-height:1.1;margin:0 0 14px}
-.row{display:flex;gap:18px;justify-content:center;flex-wrap:wrap}
+.row{display:flex;gap:clamp(14px,5vw,28px);justify-content:center}
+.rond{width:clamp(72px,22vw,96px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;color:#fff8e6;border:4px solid var(--inkt);box-shadow:inset 0 -6px 0 rgba(43,24,32,.22)}.rond svg{width:54%;height:54%;overflow:visible}.rond:hover{filter:brightness(1.1)}.rond:active{transform:translateY(3px)}#again{background:#e8751a}#endhome{background:#2f7fd6}#nextw{background:#2f9e44}
 .btn{background:var(--goud);min-height:48px;padding:8px 20px;font-size:20px}
 .btn:hover{background:#ffe08a}
 #prefs{position:fixed;inset:0;background:rgba(43,24,32,.6);display:grid;padding:20px;overflow:auto}
@@ -121,7 +122,7 @@ h2{font-size:28px;line-height:1.1;margin:0 0 14px}
  <button class="round" id="home" aria-label="Naar het begin"><svg viewBox="0 0 14 14" shape-rendering="crispEdges"><path fill="#c2255c" d="M6 1h2v1h1v1h1v1h1v1h1v1h1v1H1V6h1V5h1V4h1V3h1V2h1z"/><path fill="#7a4526" d="M2 7h10v6H8V9H6v4H2z"/></svg></button>
  <i class="eek speler" id="sp0" role="img" aria-label="Eva" hidden></i><div id="nuts" role="img"></div><i class="eek g speler" id="sp1" role="img" aria-label="Sophie" hidden></i>
  <button class="round gear" id="gear" aria-label="Instellingen"><svg viewBox="0 0 14 14" shape-rendering="crispEdges"><path fill="#7a4526" d="M6 0h2v2h2v1h1V2h1v1h-1v1h1v2h2v2h-2v2h-1v1h1v1h-1v-1h-1v1H8v2H6v-2H4v-1H3v1H2v-1h1v-1H2V8H0V6h2V4h1V3H2V2h1v1h1V2h2zM5 5v4h4V5z"/></svg></button></div>
-<div id="end" hidden><div class="box"><h1>Hoera, we zijn thuis!</h1><div class="row"><button class="btn" id="nextw">Verder</button><button class="btn" id="again">Nog een keer</button><button class="btn" id="endhome">Kies een wereld</button></div></div></div>
+<div id="end" hidden><div class="box"><h1>Hoera, we zijn thuis!</h1><div class="row"><button class="rond" id="again" aria-label="Opnieuw"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="rond" id="endhome" aria-label="Naar het beginscherm"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 11L12 3l9 8v10h-6v-6H9v6H3z"/></svg></button><button class="rond" id="nextw" aria-label="Volgende"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4l13 8-13 8z"/></svg></button></div></div></div>
 <div id="kies" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="kiesnaam"><h2 id="kiesnaam"></h2>
  <button class="round" id="kiesweg" aria-label="Terug"><svg viewBox="0 0 14 14" shape-rendering="crispEdges"><path fill="#7a4526" d="M1 1h3v1h1v1h1v1h2V3h1V2h1V1h3v3h-1v1h-1v1h-1v2h1v1h1v1h1v3h-3v-1H9v-1H8v-1H6v1H5v1H4v1H1v-3h1V9h1V8h1V6H3V5H2V4H1z"/></svg></button>
  <div class="vak"><div><h3>Hoeveel spelers?</h3>
@@ -329,18 +330,19 @@ const [TUIN,HUIS] = (() => {
   const feest=i=>{const zin=G.duo?`d_${C.id}${i+1}`:C.klaar[i]; return say(VOICE.clips[zin]?zin:'t_klaar');};
   function klaar(){
     const s=stap(), i=Math.max(0,s/N-1);
-    $('end').querySelector('h1').textContent=C.titels[i]; $('nextw').hidden=true; $('again').textContent=C.knoppen[i]; show('end',true);
+    $('end').querySelector('h1').textContent=C.titels[i]; show('end',true);
   }
-  function nieuw(){ if(stap()>=TOT) zet(0); start(undefined,G.duo); } // volgende tuintje, of opnieuw als alles bloeit
+  function opnieuw(){ const s=stap(); zet(s>=TOT?0:Math.max(0,s-N)); start(undefined,G.duo); } // alles klaar: helemaal opnieuw, anders alleen het deel dat net af is
+  function volgende(){ if(stap()>=TOT) return false; start(undefined,G.duo); return true; } // het volgende deel; is alles klaar, dan kiest game.js de volgende wereld
   const knop=()=>`<button class="world" data-w="${C.id}"><img alt="" src="${(img['knop_'+C.id]||{}).src||''}"><b>${C.titel}</b>${stap()>=TOT?'<em aria-label="gehaald"></em>':''}</button>`;
-  const ik={id:C.id,titel:C.titel,start,goed,fout,terug:()=>stap()%N>0,nieuw,draw,cam:naarCam,knop,ALLES,naast,TOT};
+  const ik={id:C.id,titel:C.titel,start,goed,fout,terug:()=>stap()%N>0,opnieuw,volgende,draw,cam:naarCam,knop,ALLES,naast,TOT};
   return ik;
  }
   return [
     bouwsel({id:'tuin',naam:'de tuin',titel:'De tuin',hoi:'t_hoi',klaar:['t_klaar1','t_klaar2','t_klaar'],delen:TUINDELEN,bg:()=>'tuin',near:()=>true,wereld:i=>i,rondje:true,
-      titels:['De bloementuin bloeit!','De vijver is klaar!','De hele tuin bloeit!'],knoppen:['Naar de vijver','Naar de moestuin','Nieuwe tuin']}),
+      titels:['De bloementuin bloeit!','De vijver is klaar!','De hele tuin bloeit!']}),
     bouwsel({id:'huis',naam:'het huisje',titel:'Het huisje',hoi:'t_huis',klaar:['t_huis1','t_huis2'],delen:HUISDELEN,los:true,bg:i=>i?'thuis':'weide',near:i=>!i,wereld:i=>i?3:0,
-      titels:['Het huisje staat!','Het huisje is klaar!'],knoppen:['Naar binnen','Nieuw huisje']}),
+      titels:['Het huisje staat!','Het huisje is klaar!']}),
   ];
 })();
 const BOUW={tuin:TUIN,huis:HUIS}, KLEUR=['#ff7ab8','#5ed05a'];
@@ -723,8 +725,7 @@ async function finish(me){
   if(G.duo){G.m.pose='cheer'; save.duo.b=1-G.b;} G.pose='cheer'; sfx('win'); if(G.duo) (save.duo.done=save.duo.done||{})[WORLD().id]=1; else save.done[WORLD().id]=1; store();
   for(let i=0;i<4;i++) setTimeout(()=>me===run&&confetti(G.x+(i-1.5)*40,GY-90,30),i*350);
   await wait(900); await say('klaar'); if(me!==run) return;
-  $('end').querySelector('h1').textContent='Hoera, we zijn thuis!'; $('again').textContent='Nog een keer';
-  $('nextw').hidden=G.w>=WORLDS.length-1; show('end',true);
+  $('end').querySelector('h1').textContent='Hoera, we zijn thuis!'; show('end',true);
 }
 async function start(w,p=0,old,duo=false){
   audioOn(); run++; const me=run; hush(); tweens.length=0; Object.assign(G,{screen:'play',tuin:false,duo,b:duo?save.duo.b|0:0,sp:[0,1].map(()=>({deck:[],last:null,since:0,recent:[],lastPair:''})),groet:false,w,p,y:0,deck:[],last:null,since:0,recent:[],lastPair:'',q:null,eat:-1,bits:[],busy:true});
@@ -784,7 +785,10 @@ $('opts').addEventListener('contextmenu',e=>e.preventDefault());
 $('opts').addEventListener('click',e=>{const b=letOf(e); if(hold){hold=false;return;} if(b) choose(b);});
 $('picb').onclick=()=>{if(G.q&&!G.busy)say((l2()?'p_':'q_')+G.q.w);};
 $('worlds').onclick=e=>{const b=e.target.closest('.world'); if(b) kies(BOUW[b.dataset.w]?b.dataset.w:+b.dataset.w);};
-$('home').onclick=title; $('again').onclick=()=>G.tuin?G.tuin.nieuw():start(G.w,0,undefined,G.duo); $('nextw').onclick=()=>start(G.w+1,0,undefined,G.duo); $('endhome').onclick=title;
+$('home').onclick=title; $('endhome').onclick=title;
+// na een voltooide wereld: opnieuw, of de volgende in de volgorde van het hoofdmenu (na het huisje weer het bos)
+$('again').onclick=()=>G.tuin?G.tuin.opnieuw():start(G.w,0,undefined,G.duo);
+$('nextw').onclick=()=>{const duo=G.duo; if(G.tuin) return G.tuin.volgende()||(G.tuin===TUIN?HUIS.start(undefined,duo):start(0,0,undefined,duo)); G.w<WORLDS.length-1?start(G.w+1,0,undefined,duo):TUIN.start(undefined,duo);};
 document.querySelectorAll('.gear').forEach(b=>b.onclick=()=>{audioOn();hush();show('prefs',true);$('close').focus({preventScroll:true});$('prefs').scrollTop=0;});
 $('close').onclick=()=>show('prefs',false);
 function prefs(){
